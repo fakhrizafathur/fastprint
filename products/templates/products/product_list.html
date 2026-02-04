@@ -1,0 +1,212 @@
+{% extends 'products/base.html' %}
+
+{% block title %}Daftar Produk{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">📋 Semua Produk</h5>
+        <div>
+            <form method="POST" action="{% url 'products:sync_products' %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">🔄 Sinkronisasi dari API</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Filter Section -->
+        <form method="GET" class="mb-4">
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <input type="text" name="search" class="form-control" placeholder="🔍 Cari nama produk..." 
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-12 col-md-3">
+                    <select name="status" class="form-select">
+                        <option value="">📊 Semua Status</option>
+                        {% for status in statuses %}
+                            <option value="{{ status.id_status }}" 
+                                    {% if selected_status|add:"" == status.id_status|add:"" %}selected{% endif %}>
+                                {{ status.nama_status }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <select name="kategori" class="form-select">
+                        <option value="">🏷️ Semua Kategori</option>
+                        {% for kategori in categories %}
+                            <option value="{{ kategori.id_kategori }}" 
+                                    {% if selected_kategori|add:"" == kategori.id_kategori|add:"" %}selected{% endif %}>
+                                {{ kategori.nama_kategori }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">🔍 Cari</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Products Table -->
+        {% if products %}
+            <!-- Product Count Info -->
+            <div class="alert alert-info mb-3">
+                <strong>📦 Total Produk:</strong> {{ products.paginator.count }} produk ditemukan
+                {% if products.paginator.count > 10 %}
+                    (Halaman {{ products.number }} dari {{ products.paginator.num_pages }})
+                {% endif %}
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Produk</th>
+                            <th>Harga</th>
+                            <th>Kategori</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ product.nama_produk }}</td>
+                                <td>
+                                    <span class="badge bg-success">Rp {{ product.harga|floatformat:0 }}</span>
+                                </td>
+                                <td>
+                                    {% if product.kategori %}
+                                        <span class="badge bg-info">{{ product.kategori.nama_kategori }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if product.status %}
+                                        {% if product.status.nama_status == "bisa dijual" %}
+                                            <span class="badge bg-success">{{ product.status.nama_status }}</span>
+                                        {% elif product.status.nama_status == "tidak bisa dijual" %}
+                                            <span class="badge bg-danger">{{ product.status.nama_status }}</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">{{ product.status.nama_status }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'products:product_edit' product.id_produk %}" 
+                                       class="btn btn-warning btn-sm">✏️ Edit</a>
+                                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" 
+                                            data-bs-target="#deleteModal{{ product.id_produk }}">🗑️ Hapus</button>
+                                </td>
+                            </tr>
+
+                            <!-- Delete Confirmation Modal -->
+                            <div class="modal fade" id="deleteModal{{ product.id_produk }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Konfirmasi Hapus</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Apakah Anda yakin ingin menghapus produk <strong>{{ product.nama_produk }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                            <form method="POST" action="{% url 'products:product_delete' product.id_produk %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger">Hapus</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if products.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <!-- First Page -->
+                        {% if products.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_kategori %}&kategori={{ selected_kategori }}{% endif %}">
+                                    ⏮️ Pertama
+                                </a>
+                            </li>
+
+                            <!-- Previous Page -->
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_kategori %}&kategori={{ selected_kategori }}{% endif %}">
+                                    ◀️ Sebelumnya
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#">⏮️ Pertama</a>
+                            </li>
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#">◀️ Sebelumnya</a>
+                            </li>
+                        {% endif %}
+
+                        <!-- Page Numbers -->
+                        {% for num in products.paginator.page_range %}
+                            {% if products.number == num %}
+                                <li class="page-item active">
+                                    <a class="page-link" href="#">{{ num }}</a>
+                                </li>
+                            {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_kategori %}&kategori={{ selected_kategori }}{% endif %}">
+                                        {{ num }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        <!-- Next Page -->
+                        {% if products.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_kategori %}&kategori={{ selected_kategori }}{% endif %}">
+                                    Selanjutnya ▶️
+                                </a>
+                            </li>
+
+                            <!-- Last Page -->
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_kategori %}&kategori={{ selected_kategori }}{% endif %}">
+                                    Terakhir ⏭️
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#">Selanjutnya ▶️</a>
+                            </li>
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#">Terakhir ⏭️</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info">
+                <strong>ℹ️ Info:</strong> Tidak ada produk ditemukan. 
+                <a href="{% url 'products:sync_products' %}" class="alert-link">Sinkronisasi dari API</a> atau 
+                <a href="{% url 'products:product_create' %}" class="alert-link">tambah produk baru</a>.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

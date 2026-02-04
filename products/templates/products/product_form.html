@@ -1,0 +1,113 @@
+{% extends 'products/base.html' %}
+
+{% block title %}{% if is_create %}Tambah{% else %}Edit{% endif %} Produk{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">{% if is_create %}➕ Tambah Produk Baru{% else %}✏️ Edit Produk{% endif %}</h5>
+    </div>
+    <div class="card-body">
+        {% if errors %}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <strong>⚠️ Validasi Gagal:</strong>
+                <ul class="mb-0">
+                    {% for field, error_list in errors.items %}
+                        {% for error in error_list %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endif %}
+
+        <form method="POST" novalidate>
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <label for="nama_produk" class="form-label">Nama Produk <span class="text-danger">*</span></label>
+                <input type="text" class="form-control {% if errors.nama_produk %}is-invalid{% endif %}" 
+                       id="nama_produk" name="nama_produk" 
+                       value="{% if produk %}{{ produk.nama_produk }}{% else %}{{ form_data.nama_produk }}{% endif %}" 
+                       required>
+                {% if errors.nama_produk %}
+                    <div class="invalid-feedback">{{ errors.nama_produk.0 }}</div>
+                {% else %}
+                    <small class="form-text text-muted">Nama produk harus diisi</small>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="harga" class="form-label">Harga <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <span class="input-group-text">Rp</span>
+                    <input type="number" class="form-control {% if errors.harga %}is-invalid{% endif %}" 
+                           id="harga" name="harga" step="0.01" min="0"
+                           value="{% if produk %}{{ produk.harga }}{% else %}{{ form_data.harga }}{% endif %}" 
+                           required>
+                    {% if errors.harga %}
+                        <div class="invalid-feedback">{{ errors.harga.0 }}</div>
+                    {% else %}
+                        <small class="form-text text-muted">Harga harus berupa angka</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="kategori" class="form-label">Kategori</label>
+                <select class="form-select" id="kategori" name="kategori">
+                    <option value="">Pilih Kategori</option>
+                    {% for kategori in categories %}
+                        <option value="{{ kategori.id_kategori }}" 
+                                {% if produk.kategori.id_kategori == kategori.id_kategori or form_data.kategori == kategori.id_kategori|add:"" %}selected{% endif %}>
+                            {{ kategori.nama_kategori }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Pilih Status</option>
+                    {% for status in statuses %}
+                        <option value="{{ status.id_status }}" 
+                                {% if produk.status.id_status == status.id_status or form_data.status == status.id_status|add:"" %}selected{% endif %}>
+                            {{ status.nama_status }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    {% if is_create %}➕ Tambah Produk{% else %}💾 Simpan Perubahan{% endif %}
+                </button>
+                <a href="{% url 'products:product_list' %}" class="btn btn-secondary">❌ Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Client-side validation feedback
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const namaProduk = document.getElementById('nama_produk').value.trim();
+        const harga = document.getElementById('harga').value.trim();
+        
+        if (!namaProduk) {
+            alert('⚠️ Nama produk harus diisi!');
+            e.preventDefault();
+            return;
+        }
+        
+        if (!harga || isNaN(harga) || parseFloat(harga) < 0) {
+            alert('⚠️ Harga harus berupa angka positif!');
+            e.preventDefault();
+            return;
+        }
+    });
+</script>
+{% endblock %}
