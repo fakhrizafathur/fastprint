@@ -409,12 +409,3 @@ Untuk deploy ke production:
 4. **Gunakan Production Server** (Gunicorn + Nginx)
 
 5. **Setup SSL Certificate**
-
-## 👤 Author
-Tes Programmer - FastPrint
-Tanggal: 02 Februari 2026
-
-## 📞 Support
-Untuk pertanyaan, hubungi:
-- Email: prog3.fastprintsby@gmail.com
-- Email: adm.hrdfastprint@gmail.com
