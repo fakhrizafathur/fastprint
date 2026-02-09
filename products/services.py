@@ -39,8 +39,8 @@ def generate_credentials():
     year = server_time.year % 100
     
     # Generate username: tesprogrammer + DDMMYY + C + (day + month + 17)
-    c_value = day + month + 17
-    username = f"tesprogrammer{day:02d}{month:02d}{year:02d}C{c_value:02d}"
+    # c_value = day + month + 17
+    username = f"tesprogrammer{day:02d}{month:02d}{year:02d}C{20}"
     
     # Generate password: bisacoding-DD-MM-YY
     raw_password = f"bisacoding-{day:02d}-{month:02d}-{year:02d}"
